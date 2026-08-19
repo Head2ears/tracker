@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101418" media="(prefers-color-scheme: dark)">
+<title>Трекер · 90 минут в день</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Трекер 90">
+<style>
+  :root{
+    --bg:#f7f6f3; --panel:#ffffff; --line:#e3e0da; --ink:#16181c; --mut:#6b6f76;
+    --eng:#1f5f8b; --fin:#9a5b1e; --bod:#2e7d4f; --rul:#6b3fa0; --warn:#b3261e;
+    --r:14px; --sh:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#101418; --panel:#181d23; --line:#2a3138; --ink:#eceff3; --mut:#98a0aa;
+      --eng:#6fb4e0; --fin:#e0a763; --bod:#6cc994; --rul:#b18ce0; --warn:#f2837a;
+      --sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+    padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+            calc(60px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+    max-width:1120px;margin-inline:auto}
+  h1{font-size:26px;margin:0;letter-spacing:-.02em}
+  .sub{color:var(--mut);font-size:14px;margin-top:4px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+    box-shadow:var(--sh);padding:18px;margin-top:18px}
+  .card h2{font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);
+    margin:0 0 14px;font-weight:700}
+
+  /* streak */
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .streak{display:flex;gap:10px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:10px 14px;text-align:center;min-width:86px;box-shadow:var(--sh)}
+  .stat b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--mut);letter-spacing:.05em;text-transform:uppercase}
+
+  /* today */
+  .today-date{font-size:14px;color:var(--mut);margin:-6px 0 14px}
+  .habits{display:grid;gap:10px}
+  .h{display:flex;align-items:center;gap:14px;padding:13px 14px;border:1px solid var(--line);
+    border-radius:12px;cursor:pointer;user-select:none;transition:background .12s,border-color .12s;
+    background:transparent}
+  .h:active{transform:scale(.995)}
+  .box{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);
+    display:grid;place-items:center;transition:all .14s}
+  .box svg{width:15px;height:15px;stroke:#fff;stroke-width:3.2;fill:none;
+    stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.5);transition:all .16s}
+  .h.on .box svg{opacity:1;transform:scale(1)}
+  .h .txt{flex:1;min-width:0}
+  .h .nm{font-weight:650;line-height:1.25}
+  .h .ds{font-size:13px;color:var(--mut);margin-top:2px}
+  .h.on .nm{opacity:.6;text-decoration:line-through;text-decoration-thickness:1.5px}
+  .h[data-c=eng].on{background:color-mix(in srgb,var(--eng) 10%,transparent);border-color:var(--eng)}
+  .h[data-c=eng].on .box{background:var(--eng);border-color:var(--eng)}
+  .h[data-c=fin].on{background:color-mix(in srgb,var(--fin) 10%,transparent);border-color:var(--fin)}
+  .h[data-c=fin].on .box{background:var(--fin);border-color:var(--fin)}
+  .h[data-c=bod].on{background:color-mix(in srgb,var(--bod) 10%,transparent);border-color:var(--bod)}
+  .h[data-c=bod].on .box{background:var(--bod);border-color:var(--bod)}
+  .h[data-c=rul].on{background:color-mix(in srgb,var(--rul) 10%,transparent);border-color:var(--rul)}
+  .h[data-c=rul].on .box{background:var(--rul);border-color:var(--rul)}
+
+  .note{margin-top:14px;font-size:13px;color:var(--mut);border-left:3px solid var(--rul);
+    padding-left:12px;line-height:1.45}
+  .note.alert{color:var(--warn);border-color:var(--warn);font-weight:600}
+
+  /* month grid */
+  .navrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .navrow .m{font-weight:700;font-size:15px}
+  button.nav{background:transparent;border:1px solid var(--line);color:var(--ink);
+    border-radius:9px;width:34px;height:32px;font-size:16px;cursor:pointer;line-height:1}
+  button.nav:hover{border-color:var(--mut)}
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+  .scroll::-webkit-scrollbar{height:6px}
+  .scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+  table{border-collapse:separate;border-spacing:3px;table-layout:fixed;
+    width:calc(150px + 31 * 24px + 32 * 3px)}
+  th,td{padding:0}
+  th.d{font-size:10px;color:var(--mut);font-weight:600;text-align:center;
+    font-variant-numeric:tabular-nums;padding-bottom:2px}
+  th.d.wk{color:var(--fin)}
+  th.lbl{text-align:left;font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;padding-right:10px;position:sticky;left:0;background:var(--panel);z-index:2}
+  td.c{height:22px}
+  .dot{width:100%;height:22px;border-radius:6px;border:1px solid var(--line);
+    background:transparent;cursor:pointer;padding:0;display:block;transition:all .1s}
+  .dot:hover{border-color:var(--mut)}
+  .dot.on[data-c=eng]{background:var(--eng);border-color:var(--eng)}
+  .dot.on[data-c=fin]{background:var(--fin);border-color:var(--fin)}
+  .dot.on[data-c=bod]{background:var(--bod);border-color:var(--bod)}
+  .dot.on[data-c=rul]{background:var(--rul);border-color:var(--rul)}
+  .dot.today{box-shadow:0 0 0 2px var(--ink) inset}
+  .dot.future{opacity:.28;cursor:default;border-style:dashed}
+
+  /* weight */
+  .weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px}
+  .wk{border:1px solid var(--line);border-radius:11px;padding:10px;text-align:center}
+  .wk label{display:block;font-size:11px;color:var(--mut);margin-bottom:6px;
+    letter-spacing:.05em;text-transform:uppercase}
+  .wk input{width:100%;border:none;background:transparent;color:var(--bod);text-align:center;
+    font:700 20px ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;outline:none}
+  .wk input::placeholder{color:var(--line);font-weight:400}
+
+  .foot{margin-top:26px;display:flex;justify-content:space-between;align-items:center;
+    gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  button.mini{background:transparent;border:1px solid var(--line);color:var(--mut);
+    border-radius:9px;padding:7px 12px;font-size:12px;cursor:pointer}
+  button.mini:hover{color:var(--ink);border-color:var(--mut)}
+  button.mini.danger:hover{color:var(--warn);border-color:var(--warn)}
+  .ver{font-size:11px;color:var(--mut);opacity:.65;margin-top:3px}
+  #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));
+    transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);
+    padding:11px 18px;border-radius:11px;font-size:13px;font-weight:600;max-width:88vw;
+    text-align:center;opacity:0;pointer-events:none;transition:all .2s;z-index:50;
+    box-shadow:0 8px 30px rgba(0,0,0,.25)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .hint{font-size:11px;color:var(--mut);margin-top:8px}
+  @media (max-width:560px){
+    h1{font-size:22px}
+    th.lbl{font-size:11px;padding-right:8px}
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div>
+    <h1>Трекер · 90 минут в день</h1>
+    <div class="sub">Английский · DeFi и право · вес</div>
+  </div>
+  <div class="streak">
+    <div class="stat"><b id="st-cur">0</b><span>серия</span></div>
+    <div class="stat"><b id="st-best">0</b><span>рекорд</span></div>
+    <div class="stat"><b id="st-mon">0%</b><span>месяц</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Сегодня</h2>
+  <div class="today-date" id="today-date"></div>
+  <div class="habits" id="habits"></div>
+  <div class="note" id="note"></div>
+</div>
+
+<div class="card">
+  <div class="navrow">
+    <button class="nav" id="prev" aria-label="Предыдущий месяц">‹</button>
+    <div class="m" id="mlabel"></div>
+    <button class="nav" id="next" aria-label="Следующий месяц">›</button>
+  </div>
+  <div class="scroll"><table id="grid"></table></div>
+  <div class="hint">Клик по клетке — отметить задним числом. Пунктирные клетки — будущие дни. Полный день = английский + DeFi/право + зарядка; «минимум» тоже закрывает день.</div>
+</div>
+
+<div class="card">
+  <h2>Вес — раз в неделю, утром, в один и тот же день</h2>
+  <div class="weeks" id="weeks"></div>
+</div>
+
+<div class="foot">
+  <div>
+    Один день пропустить можно. Два подряд — нельзя.
+    <div class="ver" id="ver"></div>
+  </div>
+  <div class="btns">
+    <button class="mini" id="exp">Сохранить копию</button>
+    <button class="mini" id="imp">Восстановить</button>
+    <button class="mini danger" id="reset">Очистить всё</button>
+    <input type="file" id="file" accept="application/json,.json" hidden>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var HABITS = [
+    {k:'eng', c:'eng', nm:'Английский — 40 мин',  ds:'15 Anki · 15 сериал/подкаст · 10 говорю вслух'},
+    {k:'fin', c:'fin', nm:'DeFi / право — 40 мин', ds:'чётное число — DeFi, нечётное — право'},
+    {k:'gym', c:'bod', nm:'Зарядка — 10 мин',      ds:'3 круга: приседания, отжимания, планка, наклоны'},
+    {k:'wlk', c:'bod', nm:'8 000 шагов',           ds:'считает телефон'},
+    {k:'eat', c:'bod', nm:'Не пил калории',        ds:'ни сахара в напитках, ни соков, ни алкоголя'},
+    {k:'min', c:'rul', nm:'Минимум — 12 мин',      ds:'плохой день: 5 Anki + 5 чтения + 20 приседаний'}
+  ];
+  var CORE = ['eng','fin','gym'];
+
+  /* --- storage: localStorage when available, memory otherwise --- */
+  var mem = {}, PERSISTS = true;
+  var store = (function(){
+    try{ var k='__t'; localStorage.setItem(k,'1'); localStorage.removeItem(k); return localStorage; }
+    catch(e){ PERSISTS = false;
+              return { getItem:function(k){return k in mem?mem[k]:null;},
+                       setItem:function(k,v){mem[k]=String(v);},
+                       removeItem:function(k){delete mem[k];} }; }
+  })();
+  var KEY = 'plan90.v1';
+  var data;
+  try{ data = JSON.parse(store.getItem(KEY)||'{}') || {}; }catch(e){ data = {}; }
+  if(!data.days)   data.days   = {};
+  if(!data.weight) data.weight = {};
+  function save(){ try{ store.setItem(KEY, JSON.stringify(data)); }catch(e){} }
+
+  var MONTHS = ['январь','февраль','март','апрель','май','июнь','июль',
+                'август','сентябрь','октябрь','ноябрь','декабрь'];
+  var MONTHS_OF = ['января','февраля','марта','апреля','мая','июня','июля',
+                   'августа','сентября','октября','ноября','декабря'];
+  var WD = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+
+  function iso(d){
+    return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  }
+  function get(day,k){ return !!(data.days[day] && data.days[day][k]); }
+  function set(day,k,v){
+    if(!data.days[day]) data.days[day] = {};
+    if(v) data.days[day][k] = 1; else delete data.days[day][k];
+    if(!Object.keys(data.days[day]).length) delete data.days[day];
+    if(v && (!data.start || day < data.start)) data.start = day;
+    save();
+  }
+  function counts(day){
+    var d = data.days[day] || {}, n = 0;
+    for(var i=0;i<CORE.length;i++) if(d[CORE[i]]) n++;
+    return { core:n, min:!!d.min };
+  }
+  /* день засчитан: все три основных блока ИЛИ отмечен минимум */
+  function done(day){ var c = counts(day); return c.core === CORE.length || c.min; }
+
+  var today = new Date(); today.setHours(0,0,0,0);
+  var TODAY = iso(today);
+  var view  = new Date(today.getFullYear(), today.getMonth(), 1);
+
+  /* --- today card --- */
+  var elHabits = document.getElementById('habits');
+  HABITS.forEach(function(h){
+    var row = document.createElement('div');
+    row.className = 'h'; row.setAttribute('data-c', h.c); row.setAttribute('role','button');
+    row.tabIndex = 0;
+    row.innerHTML = '<div class="box"><svg viewBox="0 0 24 24"><polyline points="4,12.5 9.5,18 20,6.5"/></svg></div>'+
+                    '<div class="txt"><div class="nm"></div><div class="ds"></div></div>';
+    row.querySelector('.nm').textContent = h.nm;
+    row.querySelector('.ds').textContent = h.ds;
+    function toggle(){ set(TODAY, h.k, !get(TODAY,h.k)); render(); }
+    row.addEventListener('click', toggle);
+    row.addEventListener('keydown', function(e){
+      if(e.key===' '||e.key==='Enter'){ e.preventDefault(); toggle(); }
+    });
+    row._k = h.k;
+    elHabits.appendChild(row);
+  });
+
+  document.getElementById('today-date').textContent =
+    WD[today.getDay()] + ', ' + today.getDate() + ' ' + MONTHS_OF[today.getMonth()] +
+    ' — ' + (today.getDate() % 2 === 0 ? 'чётное число: DeFi' : 'нечётное число: право') +
+    (today.getDay() === 0 ? ' (воскресенье — регулирование DeFi)' : '');
+
+  /* --- streaks --- */
+  function streak(){
+    var cur = 0, d = new Date(today);
+    if(!done(iso(d))) d.setDate(d.getDate()-1);   /* сегодня ещё можно доделать */
+    while(done(iso(d))){ cur++; d.setDate(d.getDate()-1); }
+    var keys = Object.keys(data.days).filter(done).sort(), best = 0, run = 0, prev = null;
+    keys.forEach(function(k){
+      var dt = new Date(k+'T00:00:00');
+      run = (prev && (dt - prev) === 86400000) ? run+1 : 1;
+      if(run > best) best = run;
+      prev = dt;
+    });
+    if(cur > best) best = cur;
+    return { cur:cur, best:best };
+  }
+  /* пропуски считаются только после первой отметки — до старта трекер молчит */
+  function missedStreak(){
+    if(!data.start) return 0;
+    var n = 0, d = new Date(today);
+    d.setDate(d.getDate()-1);
+    while(n < 60 && iso(d) >= data.start && !done(iso(d))){ n++; d.setDate(d.getDate()-1); }
+    return n;
+  }
+
+  /* --- month grid --- */
+  var elGrid = document.getElementById('grid');
+  function buildGrid(){
+    var y = view.getFullYear(), m = view.getMonth();
+    var n = new Date(y, m+1, 0).getDate();
+    document.getElementById('mlabel').textContent = MONTHS[m] + ' ' + y;
+    var html = '<colgroup><col style="width:150px">';
+    for(var g=0; g<n; g++) html += '<col style="width:24px">';
+    html += '</colgroup><thead><tr><th class="lbl"></th>';
+    for(var i=1;i<=n;i++){
+      var wd = new Date(y,m,i).getDay();
+      html += '<th class="d'+(wd===0||wd===6?' wk':'')+'">'+i+'</th>';
+    }
+    html += '</tr></thead><tbody>';
+    HABITS.forEach(function(h){
+      html += '<tr><th class="lbl" style="color:var(--'+h.c+')">'+h.nm.split(' —')[0]+'</th>';
+      for(var i=1;i<=n;i++){
+        var key = y+'-'+('0'+(m+1)).slice(-2)+'-'+('0'+i).slice(-2);
+        var fut = key > TODAY;
+        html += '<td class="c"><button class="dot'+(get(key,h.k)?' on':'')+
+                (key===TODAY?' today':'')+(fut?' future':'')+
+                '" data-c="'+h.c+'" data-k="'+h.k+'" data-day="'+key+'"'+
+                (fut?' disabled':'')+' aria-label="'+h.k+' '+key+'"></button></td>';
+      }
+      html += '</tr>';
+    });
+    elGrid.innerHTML = html + '</tbody>';
+  }
+  elGrid.addEventListener('click', function(e){
+    var b = e.target.closest('.dot');
+    if(!b || b.disabled) return;
+    var day = b.getAttribute('data-day'), k = b.getAttribute('data-k');
+    set(day, k, !get(day,k));
+    render();
+  });
+  document.getElementById('prev').addEventListener('click', function(){
+    view.setMonth(view.getMonth()-1); render();
+  });
+  document.getElementById('next').addEventListener('click', function(){
+    view.setMonth(view.getMonth()+1); render();
+  });
+
+  /* --- weight --- */
+  var elWeeks = document.getElementById('weeks');
+  function buildWeeks(){
+    var y = view.getFullYear(), m = view.getMonth();
+    elWeeks.innerHTML = '';
+    for(var w=1; w<=5; w++){
+      var id = y+'-'+(m+1)+'-w'+w;
+      var box = document.createElement('div');
+      box.className = 'wk';
+      box.innerHTML = '<label>Неделя '+w+'</label>'+
+        '<input type="text" inputmode="decimal" placeholder="—" maxlength="6">';
+      var inp = box.querySelector('input');
+      inp.value = data.weight[id] || '';
+      (function(id, inp){
+        inp.addEventListener('input', function(){
+          var v = inp.value.replace(',', '.').trim();
+          if(v) data.weight[id] = v; else delete data.weight[id];
+          save();
+        });
+      })(id, inp);
+      elWeeks.appendChild(box);
+    }
+  }
+
+  /* --- render --- */
+  function render(){
+    [].forEach.call(elHabits.children, function(row){
+      row.classList.toggle('on', get(TODAY, row._k));
+    });
+    var s = streak();
+    document.getElementById('st-cur').textContent  = s.cur;
+    document.getElementById('st-best').textContent = s.best;
+
+    var y = view.getFullYear(), m = view.getMonth();
+    var n = new Date(y, m+1, 0).getDate(), okd = 0, past = 0;
+    for(var i=1;i<=n;i++){
+      var key = y+'-'+('0'+(m+1)).slice(-2)+'-'+('0'+i).slice(-2);
+      if(key > TODAY) continue;
+      if(data.start && key < data.start) continue;
+      past++; if(done(key)) okd++;
+    }
+    document.getElementById('st-mon').textContent = past ? Math.round(okd/past*100)+'%' : '—';
+
+    var note = document.getElementById('note'), miss = missedStreak(), c = counts(TODAY);
+    note.classList.remove('alert');
+    if(miss >= 2){
+      note.textContent = 'Пропущено дней подряд: ' + miss +
+        '. Правило двух дней нарушено — сегодня делаю хотя бы минимум на 12 минут.';
+      note.classList.add('alert');
+    } else if(done(TODAY)){
+      note.textContent = c.core === CORE.length
+        ? 'День закрыт полностью. Цепочка: ' + s.cur + '.'
+        : 'День закрыт по минимуму. Это не пропуск — цепочка цела.';
+    } else if(miss === 1){
+      note.textContent = 'Вчера пропущено. Два подряд — нельзя: сегодня достаточно минимума на 12 минут.';
+    } else if(!data.start){
+      note.textContent = 'Отметь первый блок — с этого дня считается цепочка. Полный день = английский + DeFi/право + зарядка.';
+    } else {
+      note.textContent = 'Осталось блоков: ' + (CORE.length - c.core) +
+        ' из ' + CORE.length + '. Не тянешь — отметь «минимум», цепочка сохранится.';
+    }
+
+    buildGrid();
+    buildWeeks();
+
+    /* на узком экране подкручиваем сетку к сегодняшнему дню */
+    var sc = elGrid.parentElement;
+    if(sc.scrollWidth > sc.clientWidth){
+      var td = elGrid.querySelector('.dot.today');
+      if(td) sc.scrollLeft = Math.max(0, td.offsetLeft - sc.clientWidth * 0.6);
+    }
+  }
+
+  document.getElementById('reset').addEventListener('click', function(){
+    if(!confirm('Удалить все отметки и вес? Это не отменить.')) return;
+    data = { days:{}, weight:{}, start:null };
+    save(); render();
+    toast('Всё очищено');
+  });
+
+  /* --- уведомления --- */
+  var toastEl = document.getElementById('toast'), toastT = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
+  }
+
+  /* --- копия данных: выгрузка и восстановление --- */
+  document.getElementById('exp').addEventListener('click', function(){
+    var out = JSON.stringify({ app:'plan90', v:1, saved:iso(new Date()), data:data });
+    var blob = new Blob([out], { type:'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'tracker-90-' + iso(new Date()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+    toast('Копия сохранена в загрузки');
+  });
+
+  var fileInput = document.getElementById('file');
+  document.getElementById('imp').addEventListener('click', function(){ fileInput.click(); });
+  fileInput.addEventListener('change', function(){
+    var f = fileInput.files && fileInput.files[0];
+    if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      try{
+        var obj = JSON.parse(r.result);
+        var d = (obj && obj.app === 'plan90' && obj.data) ? obj.data : obj;
+        if(!d || typeof d !== 'object' || !d.days) throw new Error('bad');
+        if(!confirm('Заменить текущие отметки данными из файла?')) return;
+        data = { days: d.days || {}, weight: d.weight || {}, start: d.start || null };
+        save(); render();
+        toast('Данные восстановлены');
+      }catch(e){
+        toast('Файл не подходит — нужен .json из этого трекера');
+      }
+    };
+    r.readAsText(f);
+    fileInput.value = '';
+  });
+
+  /* --- версия и офлайн-режим --- */
+  var VER = 'v1 · 19.08.2026';
+  document.getElementById('ver').textContent =
+    VER + (PERSISTS ? '' : ' · внимание: браузер не хранит данные, отметки пропадут при закрытии');
+
+  if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('./sw.js').then(function(reg){
+        reg.addEventListener('updatefound', function(){
+          var nw = reg.installing;
+          if(!nw) return;
+          nw.addEventListener('statechange', function(){
+            if(nw.state === 'installed' && navigator.serviceWorker.controller){
+              toast('Обновление загружено — перезапусти трекер');
+            }
+          });
+        });
+      }).catch(function(){});
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
